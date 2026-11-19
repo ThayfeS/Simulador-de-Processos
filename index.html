@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Simulador de Escalonamento — SO</title>
+    <script>
+      // aplica o tema antes de pintar a página (evita "piscar")
+      try {
+        const t = localStorage.getItem('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro');
+        document.documentElement.dataset.tema = t;
+      } catch { document.documentElement.dataset.tema = 'claro'; }
+    </script>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>Simulador de Escalonamento</h1>
+        <span class="sub">Sistemas Operacionais · CPU single-core · eventos discretos</span>
+      </div>
+      <button id="tema" class="icone" title="Alternar tema"><i class="ic ic-moon"></i></button>
+    </header>
+
+    <main>
+      <aside class="painel">
+        <fieldset id="editor">
+        <section>
+          <h2>Entrada</h2>
+          <div class="grade3">
+            <label>Quantum <input id="quantum" type="number" min="1" step="1" /></label>
+            <label>Sobrecarga <input id="sobrecarga" type="number" min="0" step="1" /></label>
+          </div>
+        </section>
+
+        <section>
+          <h2>Processos</h2>
+          <table class="proc" id="tabela-proc">
+            <thead>
+              <tr><th>id</th><th>cheg.</th><th>exec.</th><th class="col-prio">prio.</th><th class="col-deadline">deadl.</th><th></th></tr>
+            </thead>
+            <tbody id="procs"></tbody>
+          </table>
+          <div class="linha">
+            <button id="add">+ Processo</button>
+            <button id="restaurar">Caso base</button>
+            <button id="importar">Importar JSON</button>
+            <button id="exportar">Exportar JSON</button>
+            <input id="arquivo" type="file" accept=".json,application/json" hidden />
+          </div>
+        </section>
+
+        <section>
+          <h2>Algoritmo</h2>
+          <select id="alg" class="largo"></select>
+          <p class="desc" id="alg-desc"></p>
+          <div class="linha">
+            <button id="comparar">Comparar todos</button>
+          </div>
+          <p class="dica" id="dica-bloqueio" hidden>Edição bloqueada durante a reprodução.</p>
+          <p class="erro" id="erro"></p>
+        </section>
+        </fieldset>
+      </aside>
+
+      <div class="conteudo">
+        <section class="painel">
+          <div class="topo">
+            <h2 id="titulo-res">Gráfico de Gantt</h2>
+            <button id="baixar-svg">Baixar SVG</button>
+          </div>
+
+          <div class="player">
+            <button id="play" class="primario"><i class="ic ic-play"></i><span>Reproduzir</span></button>
+            <button id="stop"><i class="ic ic-stop"></i><span>Parar</span></button>
+            <div class="vel" title="Velocidade (1× = 1 u.t. por segundo)">
+              <button id="mais-lento" aria-label="Desacelerar" title="Desacelerar"><i class="ic ic-next ic-espelho"></i></button>
+              <span id="vel-label">1×</span>
+              <button id="mais-rapido" aria-label="Acelerar" title="Acelerar"><i class="ic ic-next"></i></button>
+            </div>
+            <span id="relogio" class="relogio">t = —</span>
+          </div>
+          <div class="barra" id="barra" title="Clique para ir a um instante"></div>
+
+          <div class="legenda" id="legenda"></div>
+          <div class="gantt" id="gantt"></div>
+        </section>
+
+        <section class="painel">
+          <h2>Tabela final</h2>
+          <div class="rolagem" id="tabela"></div>
+        </section>
+
+        <section class="painel">
+          <h2>Resumo quantitativo</h2>
+          <div id="resumo" class="cards"></div>
+          <details>
+            <summary>Log de eventos</summary>
+            <pre id="log"></pre>
+          </details>
+        </section>
+
+        <section class="painel" id="comparacao" hidden></section>
+
+        <section class="painel">
+          <div class="topo">
+            <h2>Montar Gantt → descobrir parâmetros</h2>
+          </div>
+          <p class="desc">Pinte o diagrama (clique ou arraste). O simulador deduz chegada, execução e sobrecarga e testa todos os algoritmos, quanta e ordens de prioridade/deadline para achar os que geram exatamente esse Gantt.</p>
+          <div class="player">
+            <div class="pinceis" id="pinceis">
+              <button data-p="E" class="ativo"><i class="cel c-exec">E</i> Execução</button>
+              <button data-p="W"><i class="cel c-espera">W</i> Espera</button>
+              <button data-p="S"><i class="cel c-sobre">S</i> Sobrecarga</button>
+              <button data-p="">⌫ Apagar</button>
+            </div>
+            <label class="inline">Colunas <input id="m-colunas" type="number" min="1" max="80" value="20" /></label>
+            <button id="m-add">+ Processo</button>
+            <button id="m-copiar">Copiar do gráfico atual</button>
+            <button id="m-limpar">Limpar</button>
+            <button id="m-inferir" class="primario">Descobrir parâmetros</button>
+          </div>
+          <div class="gantt" id="montador"></div>
+          <div id="inferencia"></div>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
