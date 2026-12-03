@@ -24,12 +24,12 @@ export function matriz(res: Resultado) {
  * gravadas explicitamente no SVG para o arquivo baixado manter o visual.
  * `ate` limita o desenho até o instante dado (animação).
  */
-export function renderGantt(el: HTMLElement, res: Resultado, ate = Infinity): void {
+export function gerarGanttSvg(el: HTMLElement, res: Resultado, ate = Infinity, incluirLegenda = false): string {
   const css = getComputedStyle(document.documentElement);
   const cor = (v: string) => css.getPropertyValue(`--${v}`).trim();
   const estilo: Record<Exclude<Celula, null>, [string, string, string]> = {
     E: [cor('c-exec'), '#fff', 'execução'],
-    X: [cor('c-estouro'), '#fff', 'execução após deadline'],
+    X: [cor('c-estouro'), '#fff', 'estouro de deadline'],
     S: [cor('c-sobre'), '#fff', 'sobrecarga'],
     W: [cor('c-espera'), cor('c-espera-t'), 'espera'],
   };
@@ -38,8 +38,44 @@ export function renderGantt(el: HTMLElement, res: Resultado, ate = Infinity): vo
   const [LABEL, HEAD] = [64, 26];
   const C = Math.max(22, Math.min(34, Math.floor((Math.max(el.clientWidth, 400) - LABEL - 16) / Math.max(fim, 1))));
   const ROW = C + 6;
-  const W = LABEL + C * fim + 16;
-  const H = HEAD + ids.length * ROW + 4;
+  const Wbase = LABEL + C * fim + 16;
+  const Hbase = HEAD + ids.length * ROW + 4;
+  const itensLegenda: Array<{ kind: 'chip'; bg: string; fg: string; sym: string; label: string; w: number } | { kind: 'line'; stroke: string; dash?: string; label: string; w: number }> = [
+    { kind: 'chip', bg: cor('c-exec'), fg: '#fff', sym: 'E', label: 'Execução', w: 92 },
+    { kind: 'chip', bg: cor('c-espera'), fg: cor('c-espera-t'), sym: 'W', label: 'Espera', w: 78 },
+    { kind: 'chip', bg: cor('c-sobre'), fg: '#fff', sym: 'S', label: 'Sobrecarga', w: 106 },
+    { kind: 'chip', bg: cor('c-estouro'), fg: '#fff', sym: 'E', label: 'Estouro de deadline', w: 152 },
+    { kind: 'line', stroke: cor('c-chegada'), label: 'Chegada', w: 80 },
+    { kind: 'line', stroke: cor('c-deadline'), dash: '4 3', label: 'Deadline absoluto', w: 132 },
+  ];
+  const W = incluirLegenda ? Math.max(Wbase, 420) : Wbase;
+  let Hleg = 0;
+  const legSvg: string[] = [];
+  if (incluirLegenda) {
+    let lx = 12;
+    let ly = Hbase + 14;
+    const linhaH = 26;
+    for (const item of itensLegenda) {
+      if (lx > 12 && lx + item.w > W - 8) {
+        lx = 12;
+        ly += linhaH;
+      }
+      if (item.kind === 'chip') {
+        legSvg.push(`<rect x="${lx}" y="${ly}" width="18" height="18" rx="3" fill="${item.bg}"/>`);
+        legSvg.push(
+          `<text x="${lx + 9}" y="${ly + 13}" text-anchor="middle" fill="${item.fg}" font-family="ui-monospace, monospace" font-size="11" font-weight="700">${item.sym}</text>`,
+        );
+        legSvg.push(`<text x="${lx + 24}" y="${ly + 13}" fill="${cor('fraco')}" font-family="system-ui" font-size="12">${item.label}</text>`);
+      } else {
+        const dash = item.dash ? ` stroke-dasharray="${item.dash}"` : '';
+        legSvg.push(`<line x1="${lx + 6}" y1="${ly}" x2="${lx + 6}" y2="${ly + 18}" stroke="${item.stroke}" stroke-width="3"${dash}/>`);
+        legSvg.push(`<text x="${lx + 16}" y="${ly + 13}" fill="${cor('fraco')}" font-family="system-ui" font-size="12">${item.label}</text>`);
+      }
+      lx += item.w;
+    }
+    Hleg = ly - Hbase + 28;
+  }
+  const H = Hbase + Hleg;
   const x = (t: number) => LABEL + t * C;
   const txt = (X: number, Y: number, s: string | number, a = '') => `<text x="${X}" y="${Y}" ${a}>${s}</text>`;
 
@@ -72,21 +108,27 @@ export function renderGantt(el: HTMLElement, res: Resultado, ate = Infinity): vo
     if (Number.isFinite(p.deadline)) o.push(linha(p.deadline, 'c-deadline', 'stroke-dasharray="4 3"'));
   });
 
-  if (Number.isFinite(ate)) o.push(`<line x1="${x(ate)}" y1="${HEAD}" x2="${x(ate)}" y2="${H}" stroke="${cor('primario')}" stroke-width="2"/>`);
-  el.innerHTML = o.join('') + '</svg>';
+  if (Number.isFinite(ate)) o.push(`<line x1="${x(ate)}" y1="${HEAD}" x2="${x(ate)}" y2="${Hbase}" stroke="${cor('primario')}" stroke-width="2"/>`);
+  if (incluirLegenda) {
+    o.push(`<line x1="0" y1="${Hbase + 4}" x2="${W}" y2="${Hbase + 4}" stroke="${cor('input-borda')}"/>`);
+    o.push(...legSvg);
+  }
+  return o.join('') + '</svg>';
 }
 
-export function legendaHtml(usaDeadline: boolean): string {
+export function renderGantt(el: HTMLElement, res: Resultado, ate = Infinity): void {
+  el.innerHTML = gerarGanttSvg(el, res, ate, false);
+}
+
+export function legendaHtml(): string {
   const chip = (cls: string, l: string, t: string) => `<span class="leg"><i class="cel ${cls}">${l}</i>${t}</span>`;
   const traco = (cls: string, t: string) => `<span class="leg"><i class="traco ${cls}"></i>${t}</span>`;
   return [
     chip('c-exec', 'E', 'Execução'),
     chip('c-espera', 'W', 'Espera (fila de prontos)'),
     chip('c-sobre', 'S', 'Sobrecarga de contexto'),
-    usaDeadline && chip('c-estouro', 'E', 'Execução após deadline'),
+    chip('c-estouro', 'E', 'Estouro de deadline'),
     traco('l-chegada', 'Chegada'),
-    usaDeadline && traco('l-deadline', 'Deadline'),
-  ]
-    .filter(Boolean)
-    .join('');
+    traco('l-deadline', 'Deadline absoluto'),
+  ].join('');
 }

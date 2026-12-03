@@ -1,9 +1,9 @@
 import './style.css';
 import { ALGORITMOS, simular, type Resultado, type Resumo } from './core';
-import { CASO_BASE } from './core/casos';
+import { CASO_BASE, CASO_BASE_ENUNCIADO } from './core/casos';
 import { fmt } from './core/escalonador';
 import { formatarQuanta, inferir, type Candidato } from './core/inferencia';
-import { legendaHtml, matriz, renderGantt } from './ui/gantt';
+import { gerarGanttSvg, legendaHtml, matriz, renderGantt } from './ui/gantt';
 import { Montador } from './ui/montador';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -39,7 +39,7 @@ on('tema', 'click', () => {
 let debounce: number | undefined;
 for (const id of ['quantum', 'sobrecarga', 'procs']) on(id, 'input', () => (clearTimeout(debounce), (debounce = setTimeout(rodar, 200))));
 on('alg', 'change', () => (lerEntrada(), carregarEntrada(), rodar()));
-on('restaurar', 'click', () => ((entrada = clone(CASO_BASE)), carregarEntrada(), rodar()));
+on('restaurar', 'click', () => ((entrada = clone(CASO_BASE_ENUNCIADO)), carregarEntrada(), rodar()));
 on('add', 'click', () => {
   lerEntrada();
   entrada.processos.push({ id: `P${entrada.processos.length + 1}`, chegada: 0, execucao: 1, prioridade: 1, deadline: 10 });
@@ -51,7 +51,14 @@ on('procs', 'click', (e) => {
   if (i) (lerEntrada(), entrada.processos.splice(+i, 1), carregarEntrada(), rodar());
 });
 on('comparar', 'click', () => comparar(true));
-on('exportar', 'click', () => (lerEntrada(), baixar('entrada.json', JSON.stringify(entrada, null, 2), 'application/json')));
+on('exportar', 'click', () => {
+  lerEntrada();
+  const payload = {
+    ...entrada,
+    processos: entrada.processos.map((p) => (Number.isFinite(p.deadline) ? p : { id: p.id, chegada: p.chegada, execucao: p.execucao, prioridade: p.prioridade })),
+  };
+  baixar('entrada.json', JSON.stringify(payload, null, 2), 'application/json');
+});
 on('importar', 'click', () => $('arquivo').click());
 on('arquivo', 'change', async (e) => {
   const inp = e.target as HTMLInputElement;
@@ -65,7 +72,7 @@ on('arquivo', 'change', async (e) => {
         chegada: +(p.chegada as number),
         execucao: +(p.execucao as number),
         prioridade: +((p.prioridade as number) ?? 1),
-        deadline: +((p.deadline as number) ?? 999),
+        deadline: p.deadline === undefined || p.deadline === null || p.deadline === '' ? Infinity : +(p.deadline as number),
       })),
     };
     carregarEntrada();
@@ -90,7 +97,11 @@ on('barra', 'click', (e) => {
   if (tocando) reproduzir();
   else mostrar(ultimo);
 });
-on('baixar-svg', 'click', () => baixar(`gantt-${alg().id}.svg`, $('gantt').innerHTML, 'image/svg+xml'));
+on('baixar-svg', 'click', () => {
+  if (!ultimo) return;
+  const ate = tAtual >= ultimo.resumo.makespan ? Infinity : tAtual;
+  baixar(`gantt-${alg().id}.svg`, gerarGanttSvg($('gantt'), ultimo, ate, true), 'image/svg+xml');
+});
 window.addEventListener('resize', () => ultimo && mostrar(ultimo));
 
 // montador
@@ -196,6 +207,7 @@ function comparar(rolar: boolean) {
       ['percOciosidade', '% ociosidade', (v) => `${n2(v)}%`],
       ['trocasContexto', 'Trocas de contexto', String],
       ['preempcoes', 'Preempções', String],
+      ['deadlinesEstourados', 'Deadlines estourados', String],
       ['makespan', 'Makespan', fmt],
     ];
     const melhor = cols.map(([k, , , maior]) => (maior ? Math.max : Math.min)(...rs.map((r) => r.resumo[k])));
@@ -249,9 +261,8 @@ function descobrir() {
 function carregarEntrada() {
   const a = alg();
   $('alg-desc').textContent = a.descricao + (a.usaQuantum ? ' Usa quantum.' : '');
-  $('legenda').innerHTML = legendaHtml(a.usaDeadline);
+  $('legenda').innerHTML = legendaHtml();
   $('tabela-proc').classList.toggle('sem-prio', !a.usaPrioridade);
-  $('tabela-proc').classList.toggle('sem-deadline', !a.usaDeadline);
   $<HTMLInputElement>('quantum').value = String(entrada.quantum);
   $<HTMLInputElement>('sobrecarga').value = String(entrada.sobrecarga_contexto);
   const campo = (k: string, v: number | string, cls = '') =>
@@ -259,7 +270,7 @@ function carregarEntrada() {
   $('procs').innerHTML = entrada.processos
     .map(
       (p, i) =>
-        `<tr>${campo('id', p.id)}${campo('chegada', p.chegada)}${campo('execucao', p.execucao)}${campo('prioridade', p.prioridade, 'col-prio')}${campo('deadline', p.deadline, 'col-deadline')}<td><button data-rm="${i}" title="remover">✕</button></td></tr>`,
+        `<tr>${campo('id', p.id)}${campo('chegada', p.chegada)}${campo('execucao', p.execucao)}${campo('prioridade', p.prioridade, 'col-prio')}${campo('deadline', Number.isFinite(p.deadline) ? p.deadline : '', 'col-deadline')}<td><button data-rm="${i}" title="remover">✕</button></td></tr>`,
     )
     .join('');
 }
@@ -269,13 +280,16 @@ function lerEntrada() {
   entrada = {
     quantum: +$<HTMLInputElement>('quantum').value,
     sobrecarga_contexto: +$<HTMLInputElement>('sobrecarga').value,
-    processos: [...$('procs').querySelectorAll('tr')].map((tr) => ({
-      id: val(tr, 'id').trim(),
-      chegada: +val(tr, 'chegada'),
-      execucao: +val(tr, 'execucao'),
-      prioridade: +val(tr, 'prioridade'),
-      deadline: +val(tr, 'deadline'),
-    })),
+    processos: [...$('procs').querySelectorAll('tr')].map((tr) => {
+      const dlRaw = val(tr, 'deadline').trim();
+      return {
+        id: val(tr, 'id').trim(),
+        chegada: +val(tr, 'chegada'),
+        execucao: +val(tr, 'execucao'),
+        prioridade: +val(tr, 'prioridade'),
+        deadline: dlRaw === '' ? Infinity : +dlRaw,
+      };
+    }),
   };
 }
 
@@ -285,14 +299,15 @@ function tabela(cab: string[], linhas: string[]) {
 }
 
 function tabelaHtml(r: Resultado, ate: number) {
-  const { usaDeadline: dl, usaPrioridade: pr } = alg();
-  const cab = ['id', 'chegada', 'execução', ...(dl ? ['deadline'] : []), ...(pr ? ['prioridade'] : []), 'início(s)', 'término', 'espera', 'turnaround', ...(dl ? ['deadline ok?'] : [])];
+  const { usaPrioridade: pr } = alg();
+  const cab = ['id', 'chegada', 'execução', 'deadline', ...(pr ? ['prioridade'] : []), 'início(s)', 'término', 'espera', 'turnaround', 'deadline ok?'];
   const linhas = r.tabela.map((l) => {
     const fim = l.termino <= ate;
     const v = (x: number | string) => `<td>${fim ? x : '…'}</td>`;
-    const ok = l.deadlineOk ? '<span class="ok">✔ sim</span>' : '<span class="bad">✘ estourou</span>';
-    return `<tr><td><b>${l.id}</b></td><td>${l.chegada}</td><td>${l.execucao}</td>${dl ? `<td>${l.deadline}</td>` : ''}${pr ? `<td>${l.prioridade}</td>` : ''}
-      <td>${l.inicios.filter((t) => t < ate).join(', ') || '—'}</td>${v(l.termino)}${v(l.espera)}${v(l.turnaround)}${dl ? v(ok) : ''}</tr>`;
+    const temDl = Number.isFinite(l.deadline);
+    const ok = !temDl ? '—' : l.deadlineOk ? '<span class="ok">✔ sim</span>' : '<span class="bad">✘ estourou</span>';
+    return `<tr><td><b>${l.id}</b></td><td>${l.chegada}</td><td>${l.execucao}</td><td>${temDl ? l.deadline : '—'}</td>${pr ? `<td>${l.prioridade}</td>` : ''}
+      <td>${l.inicios.filter((t) => t < ate).join(', ') || '—'}</td>${v(l.termino)}${v(l.espera)}${v(l.turnaround)}${v(ok)}</tr>`;
   });
   return tabela(cab, linhas);
 }
@@ -306,7 +321,7 @@ function resumoHtml({ resumo: s, tabela: t }: Resultado) {
     card('% CPU ociosa', `${n2(s.percOciosidade)}%`, `ociosa ${s.tempoOcioso} + sobrecarga ${s.tempoSobrecarga} u.t.`),
     card('Trocas de contexto', String(s.trocasContexto)),
     card('Preempções', String(s.preempcoes)),
-    alg().usaDeadline ? card('Deadlines estourados', `${s.deadlinesEstourados} / ${t.length}`) : '',
+    card('Deadlines estourados', `${s.deadlinesEstourados} / ${t.length}`),
   ].join('');
 }
 

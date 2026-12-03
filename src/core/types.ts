@@ -52,7 +52,7 @@ export interface Resumo {
 
 export interface Resultado {
   algoritmo: string;
-  /** entrada efetiva (deadline = ∞ / prioridade = 1 quando o algoritmo não usa) */
+  /** entrada efetiva (prioridade = 1 quando o algoritmo não usa; deadline = ∞ se não informado) */
   entrada: Entrada;
   execucao: Execucao;
   tabela: LinhaTabela[];

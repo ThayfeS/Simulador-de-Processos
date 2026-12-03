@@ -4,14 +4,14 @@ import type { Algoritmo, Entrada, LinhaTabela, Resultado } from './types';
 export { ALGORITMOS };
 export * from './types';
 
-/** Valida, neutraliza atributos que o algoritmo não usa e calcula tabela + resumo. */
+/** Valida, preserva deadline em todos os algoritmos, neutraliza prioridade quando não usada e calcula tabela + resumo. */
 export function simular(alg: Algoritmo, entrada: Entrada): Resultado {
   validar(entrada, alg);
   const e: Entrada = {
     ...entrada,
     processos: entrada.processos.map((p) => ({
       ...p,
-      deadline: alg.usaDeadline ? p.deadline : Infinity,
+      deadline: p.deadline === undefined || p.deadline === null ? Infinity : p.deadline,
       prioridade: alg.usaPrioridade ? p.prioridade : 1,
     })),
   };
@@ -69,6 +69,8 @@ export function validar(e: Entrada, alg: Algoritmo): void {
     inteiro(p.chegada, `${p.id}: chegada`, 0);
     inteiro(p.execucao, `${p.id}: execução`, 1);
     if (alg.usaPrioridade) inteiro(p.prioridade, `${p.id}: prioridade`, 1);
+    const semDeadline = p.deadline === undefined || p.deadline === null || p.deadline === Infinity;
     if (alg.usaDeadline) inteiro(p.deadline, `${p.id}: deadline`, 0);
+    else if (!semDeadline) inteiro(p.deadline, `${p.id}: deadline`, 0);
   }
 }
