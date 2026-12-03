@@ -44,7 +44,7 @@ export function gerarGanttSvg(el: HTMLElement, res: Resultado, ate = Infinity, i
     { kind: 'chip', bg: cor('c-exec'), fg: '#fff', sym: 'E', label: 'Execução', w: 92 },
     { kind: 'chip', bg: cor('c-espera'), fg: cor('c-espera-t'), sym: 'W', label: 'Espera', w: 78 },
     { kind: 'chip', bg: cor('c-sobre'), fg: '#fff', sym: 'S', label: 'Sobrecarga', w: 106 },
-    { kind: 'chip', bg: cor('c-estouro'), fg: '#fff', sym: 'E', label: 'Estouro de deadline', w: 152 },
+    { kind: 'chip', bg: cor('c-estouro'), fg: '#fff', sym: 'X', label: 'Estouro de deadline', w: 152 },
     { kind: 'line', stroke: cor('c-chegada'), label: 'Chegada', w: 80 },
     { kind: 'line', stroke: cor('c-deadline'), dash: '4 3', label: 'Deadline absoluto', w: 132 },
   ];
@@ -99,7 +99,7 @@ export function gerarGanttSvg(el: HTMLElement, res: Resultado, ate = Infinity, i
     celulas.get(id)!.forEach((c, t) => {
       const [bg, fg, nome] = c && t < ate ? estilo[c] : [cor('input'), '', ''];
       o.push(`<rect x="${x(t) + 1}" y="${yc}" width="${C - 2}" height="${C}" rx="2" fill="${bg}" stroke="${cor('input-borda')}"/>`);
-      if (nome) o.push(txt(x(t) + C / 2, yc + C * 0.65, `${c === 'X' ? 'E' : c}<title>${id} — ${nome} [${t}, ${t + 1})</title>`, `text-anchor="middle" fill="${fg}" font-weight="700"`));
+      if (nome) o.push(txt(x(t) + C / 2, yc + C * 0.65, `${c}<title>${id} — ${nome} [${t}, ${t + 1})</title>`, `text-anchor="middle" fill="${fg}" font-weight="700"`));
     });
     const p = res.entrada.processos.find((q) => q.id === id)!;
     const linha = (t: number, v: string, extra = '') =>
@@ -127,7 +127,7 @@ export function legendaHtml(): string {
     chip('c-exec', 'E', 'Execução'),
     chip('c-espera', 'W', 'Espera (fila de prontos)'),
     chip('c-sobre', 'S', 'Sobrecarga de contexto'),
-    chip('c-estouro', 'E', 'Estouro de deadline'),
+    chip('c-estouro', 'X', 'Estouro de deadline'),
     traco('l-chegada', 'Chegada'),
     traco('l-deadline', 'Deadline absoluto'),
   ].join('');

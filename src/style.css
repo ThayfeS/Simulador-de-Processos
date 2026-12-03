@@ -6,6 +6,7 @@
   --primario: #2563eb; --primario-h: #1d4ed8; --ok: #15803d; --bad: #dc2626;
   --c-exec: #2e7d32; --c-espera: #e5e7eb; --c-espera-t: #6b7280; --c-sobre: #dc2626;
   --c-estouro: #9ca3af; --c-chegada: #2563eb; --c-deadline: #f59e0b;
+  --barra-cheio: #60a5fa; --barra-atual: var(--primario);
 }
 [data-tema='escuro'] {
   color-scheme: dark;
@@ -14,6 +15,7 @@
   --primario: #3b82f6; --primario-h: #2563eb; --ok: #4ade80; --bad: #f87171;
   --c-exec: #22a447; --c-espera: #283244; --c-espera-t: #94a3b8; --c-sobre: #ef4444;
   --c-estouro: #6b7280; --c-chegada: #60a5fa; --c-deadline: #fbbf24;
+  --barra-cheio: #2558b0; --barra-atual: var(--primario);
 }
 
 /* ---------- base ---------- */
@@ -74,11 +76,11 @@ table.proc button, .m-id button { padding: 3px 7px; border-color: transparent; b
 .vel { display: inline-flex; border: 1px solid var(--input-borda); border-radius: 7px; overflow: hidden; }
 .vel button { border: 0; border-radius: 0; padding: 7px 10px; }
 .vel span { min-width: 44px; padding: 7px 4px; text-align: center; font: 700 13px ui-monospace, monospace; border-inline: 1px solid var(--input-borda); }
-.barra { display: flex; gap: 3px; padding: 3px; margin-bottom: 12px; cursor: pointer; background: var(--cab-tab); border: 1px solid var(--input-borda); border-radius: 4px; }
-.barra span { flex: 1; height: 22px; border-radius: 2px; background: var(--c-espera); }
-.barra span.cheio { background: #3b9cff; }
-.barra span.atual { background: #1d6fe0; }
-.barra span:hover { outline: 2px solid var(--primario); outline-offset: -2px; }
+.barra { display: flex; gap: 3px; padding: 3px; margin-bottom: 12px; cursor: pointer; background: var(--cab-tab); border: 1px solid var(--borda); border-radius: 6px; }
+.barra span { flex: 1; height: 9px; border-radius: 3px; background: var(--c-espera); transition: opacity .12s; }
+.barra span.cheio { background: var(--barra-cheio); }
+.barra span.atual { background: var(--barra-atual); }
+.barra span:hover { outline: 1.5px solid var(--primario); outline-offset: 0; }
 
 /* ícones: PNG como máscara, a cor segue o texto do botão */
 .ic { display: inline-block; width: 15px; height: 15px; flex: none; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
