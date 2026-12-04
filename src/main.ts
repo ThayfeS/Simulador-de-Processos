@@ -1,6 +1,6 @@
 import './style.css';
 import { ALGORITMOS, simular, type Resultado, type Resumo } from './core';
-import { CASO_BASE, CASO_BASE_ENUNCIADO } from './core/casos';
+import { CASO_BASE_ENUNCIADO } from './core/casos';
 import { fmt } from './core/escalonador';
 import { formatarQuanta, inferir, type Candidato } from './core/inferencia';
 import { gerarGanttSvg, legendaHtml, matriz, renderGantt } from './ui/gantt';
@@ -11,7 +11,7 @@ const n2 = (v: number) => v.toFixed(2);
 const clone = <T>(o: T): T => structuredClone(o);
 
 const VELOCIDADES = [0.25, 0.5, 1, 2, 4, 8]; // 1× = 1 u.t. por segundo
-let entrada = clone(CASO_BASE);
+let entrada = clone(CASO_BASE_ENUNCIADO);
 let ultimo: Resultado | null = null;
 let tAtual = Infinity; // Infinity = gráfico completo
 let timer: number | undefined;
@@ -55,7 +55,12 @@ on('exportar', 'click', () => {
   lerEntrada();
   const payload = {
     ...entrada,
-    processos: entrada.processos.map((p) => (Number.isFinite(p.deadline) ? p : { id: p.id, chegada: p.chegada, execucao: p.execucao, prioridade: p.prioridade })),
+    processos: entrada.processos.map((p) => {
+      const item: Record<string, string | number> = { id: p.id, chegada: p.chegada, execucao: p.execucao };
+      if (Number.isFinite(p.prioridade)) item.prioridade = p.prioridade;
+      if (Number.isFinite(p.deadline)) item.deadline = p.deadline;
+      return item;
+    }),
   };
   baixar('entrada.json', JSON.stringify(payload, null, 2), 'application/json');
 });
@@ -71,7 +76,7 @@ on('arquivo', 'change', async (e) => {
         id: String(p.id),
         chegada: +(p.chegada as number),
         execucao: +(p.execucao as number),
-        prioridade: +((p.prioridade as number) ?? 1),
+        prioridade: p.prioridade === undefined || p.prioridade === null || p.prioridade === '' ? NaN : +(p.prioridade as number),
         deadline: p.deadline === undefined || p.deadline === null || p.deadline === '' ? Infinity : +(p.deadline as number),
       })),
     };
@@ -262,15 +267,14 @@ function carregarEntrada() {
   const a = alg();
   $('alg-desc').textContent = a.descricao + (a.usaQuantum ? ' Usa quantum.' : '');
   $('legenda').innerHTML = legendaHtml();
-  $('tabela-proc').classList.toggle('sem-prio', !a.usaPrioridade);
   $<HTMLInputElement>('quantum').value = String(entrada.quantum);
   $<HTMLInputElement>('sobrecarga').value = String(entrada.sobrecarga_contexto);
   const campo = (k: string, v: number | string, cls = '') =>
-    `<td class="${cls}"><input data-k="${k}" ${k === 'id' ? '' : 'type="number" min="0" step="1"'} value="${v}" /></td>`;
+    `<td class="${cls}"><input data-k="${k}" ${k === 'id' ? '' : `type="number" min="${k === 'execucao' || k === 'prioridade' ? 1 : 0}" step="1"`} value="${v}" /></td>`;
   $('procs').innerHTML = entrada.processos
     .map(
       (p, i) =>
-        `<tr>${campo('id', p.id)}${campo('chegada', p.chegada)}${campo('execucao', p.execucao)}${campo('prioridade', p.prioridade, 'col-prio')}${campo('deadline', Number.isFinite(p.deadline) ? p.deadline : '', 'col-deadline')}<td><button data-rm="${i}" title="remover">✕</button></td></tr>`,
+        `<tr>${campo('id', p.id)}${campo('chegada', p.chegada)}${campo('execucao', p.execucao)}${campo('deadline', Number.isFinite(p.deadline) ? p.deadline : '', 'col-deadline')}${campo('prioridade', Number.isFinite(p.prioridade) ? p.prioridade : '', 'col-prio')}<td><button data-rm="${i}" title="remover">✕</button></td></tr>`,
     )
     .join('');
 }
@@ -282,11 +286,12 @@ function lerEntrada() {
     sobrecarga_contexto: +$<HTMLInputElement>('sobrecarga').value,
     processos: [...$('procs').querySelectorAll('tr')].map((tr) => {
       const dlRaw = val(tr, 'deadline').trim();
+      const prioRaw = val(tr, 'prioridade').trim();
       return {
         id: val(tr, 'id').trim(),
         chegada: +val(tr, 'chegada'),
         execucao: +val(tr, 'execucao'),
-        prioridade: +val(tr, 'prioridade'),
+        prioridade: prioRaw === '' ? NaN : +prioRaw,
         deadline: dlRaw === '' ? Infinity : +dlRaw,
       };
     }),
@@ -299,14 +304,14 @@ function tabela(cab: string[], linhas: string[]) {
 }
 
 function tabelaHtml(r: Resultado, ate: number) {
-  const { usaPrioridade: pr } = alg();
-  const cab = ['id', 'chegada', 'execução', 'deadline', ...(pr ? ['prioridade'] : []), 'início(s)', 'término', 'espera', 'turnaround', 'deadline ok?'];
+  const cab = ['id', 'chegada', 'execução', 'deadline', 'prioridade', 'início(s)', 'término', 'espera', 'turnaround', 'deadline ok?'];
   const linhas = r.tabela.map((l) => {
     const fim = l.termino <= ate;
     const v = (x: number | string) => `<td>${fim ? x : '…'}</td>`;
     const temDl = Number.isFinite(l.deadline);
+    const temPrio = Number.isFinite(l.prioridade);
     const ok = !temDl ? '—' : l.deadlineOk ? '<span class="ok">✔ sim</span>' : '<span class="bad">✘ estourou</span>';
-    return `<tr><td><b>${l.id}</b></td><td>${l.chegada}</td><td>${l.execucao}</td><td>${temDl ? l.deadline : '—'}</td>${pr ? `<td>${l.prioridade}</td>` : ''}
+    return `<tr><td><b>${l.id}</b></td><td>${l.chegada}</td><td>${l.execucao}</td><td>${temDl ? l.deadline : '—'}</td><td>${temPrio ? l.prioridade : '—'}</td>
       <td>${l.inicios.filter((t) => t < ate).join(', ') || '—'}</td>${v(l.termino)}${v(l.espera)}${v(l.turnaround)}${v(ok)}</tr>`;
   });
   return tabela(cab, linhas);

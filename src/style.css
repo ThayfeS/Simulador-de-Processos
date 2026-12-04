@@ -45,7 +45,7 @@ header h1 { font-size: 19px; margin: 0; }
 header .sub { color: #94a3b8; font-size: 12.5px; }
 header .icone { padding: 7px 9px; background: transparent; border-color: #334155; color: #fff; }
 header .icone:hover { background: #1e293b; }
-main { display: grid; grid-template-columns: minmax(330px, 390px) 1fr; gap: 16px; padding: 16px; align-items: start; }
+main { display: grid; grid-template-columns: minmax(350px, 420px) 1fr; gap: 16px; padding: 16px; align-items: start; }
 aside { position: sticky; top: 16px; }
 aside section + section { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--borda); }
 @media (max-width: 1000px) { main { grid-template-columns: 1fr; } aside { position: static; } }
@@ -63,12 +63,14 @@ aside section + section { margin-top: 18px; padding-top: 16px; border-top: 1px s
 .dica { color: var(--c-deadline); }
 
 /* ---------- entrada de processos ---------- */
-table.proc { width: 100%; border-collapse: collapse; font-size: 13px; }
-table.proc th { text-align: left; font-weight: 600; color: var(--fraco); font-size: 11.5px; padding: 0 3px 4px; }
+table.proc { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
+table.proc th { text-align: center; font-weight: 600; color: var(--fraco); font-size: 11.5px; padding: 0 2px 4px; }
+table.proc th:first-child { text-align: left; width: 22%; }
+table.proc th:last-child, table.proc td:last-child { width: 28px; text-align: center; }
 table.proc td { padding: 2px; }
-table.proc input { width: 100%; padding: 5px 6px; }
-table.proc button, .m-id button { padding: 3px 7px; border-color: transparent; background: transparent; color: var(--bad); }
-#tabela-proc.sem-prio .col-prio { display: none; }
+table.proc input { width: 100%; min-width: 0; padding: 5px 4px; text-align: center; }
+table.proc td:first-child input { text-align: left; padding-inline: 6px; }
+table.proc button, .m-id button { padding: 3px 5px; border-color: transparent; background: transparent; color: var(--bad); }
 
 /* ---------- player ---------- */
 .player { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px; margin-bottom: 12px; background: var(--cab-tab); border: 1px solid var(--borda); border-radius: 10px; }

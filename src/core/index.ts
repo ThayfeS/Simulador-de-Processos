@@ -4,7 +4,7 @@ import type { Algoritmo, Entrada, LinhaTabela, Resultado } from './types';
 export { ALGORITMOS };
 export * from './types';
 
-/** Valida, preserva deadline em todos os algoritmos, neutraliza prioridade quando não usada e calcula tabela + resumo. */
+/** Valida, preserva deadline e prioridade em todos os algoritmos e calcula tabela + resumo. */
 export function simular(alg: Algoritmo, entrada: Entrada): Resultado {
   validar(entrada, alg);
   const e: Entrada = {
@@ -12,7 +12,7 @@ export function simular(alg: Algoritmo, entrada: Entrada): Resultado {
     processos: entrada.processos.map((p) => ({
       ...p,
       deadline: p.deadline === undefined || p.deadline === null ? Infinity : p.deadline,
-      prioridade: alg.usaPrioridade ? p.prioridade : 1,
+      prioridade: p.prioridade === undefined || p.prioridade === null ? NaN : p.prioridade,
     })),
   };
   const execucao = alg.simular(e);
@@ -68,7 +68,9 @@ export function validar(e: Entrada, alg: Algoritmo): void {
     ids.add(p.id);
     inteiro(p.chegada, `${p.id}: chegada`, 0);
     inteiro(p.execucao, `${p.id}: execução`, 1);
+    const semPrio = p.prioridade === undefined || p.prioridade === null || Number.isNaN(p.prioridade);
     if (alg.usaPrioridade) inteiro(p.prioridade, `${p.id}: prioridade`, 1);
+    else if (!semPrio) inteiro(p.prioridade, `${p.id}: prioridade`, 1);
     const semDeadline = p.deadline === undefined || p.deadline === null || p.deadline === Infinity;
     if (alg.usaDeadline) inteiro(p.deadline, `${p.id}: deadline`, 0);
     else if (!semDeadline) inteiro(p.deadline, `${p.id}: deadline`, 0);

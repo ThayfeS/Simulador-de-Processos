@@ -129,4 +129,24 @@ describe('Deadline em algoritmos não-EDF', () => {
     expect(r.resumo.deadlinesEstourados).toBe(1);
     expect(() => simular(edf, semDl)).toThrow(/deadline/);
   });
+
+  it('preserva prioridade na tabela em algoritmos que não usam prioridade e trata ausência com segurança', () => {
+    for (const alg of [fcfs, sjf, rr, edf, ajn]) {
+      const r = simular(alg, ENUNCIADO);
+      expect(r.tabela.map((l) => l.prioridade)).toEqual([2, 1, 3]);
+    }
+    const semPrio: Entrada = {
+      quantum: 2,
+      sobrecarga_contexto: 1,
+      processos: [
+        { id: 'P1', chegada: 0, execucao: 3, prioridade: NaN, deadline: 10 },
+        { id: 'P2', chegada: 1, execucao: 2, prioridade: 2, deadline: 10 },
+      ],
+    };
+    const r = simular(fcfs, semPrio);
+    expect(Number.isNaN(r.tabela[0].prioridade)).toBe(true);
+    expect(r.tabela[1].prioridade).toBe(2);
+    expect(() => simular(prioridade, semPrio)).toThrow(/prioridade/);
+    expect(() => simular(cfs, semPrio)).toThrow(/prioridade/);
+  });
 });
