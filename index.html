@@ -100,28 +100,6 @@
         </section>
 
         <section class="painel" id="comparacao" hidden></section>
-
-        <section class="painel">
-          <div class="topo">
-            <h2>Montar Gantt → descobrir parâmetros</h2>
-          </div>
-          <p class="desc">Pinte o diagrama (clique ou arraste). O simulador deduz chegada, execução e sobrecarga e testa todos os algoritmos, quanta e ordens de prioridade/deadline para achar os que geram exatamente esse Gantt.</p>
-          <div class="player">
-            <div class="pinceis" id="pinceis">
-              <button data-p="E" class="ativo"><i class="cel c-exec">E</i> Execução</button>
-              <button data-p="W"><i class="cel c-espera">W</i> Espera</button>
-              <button data-p="S"><i class="cel c-sobre">S</i> Sobrecarga</button>
-              <button data-p="">⌫ Apagar</button>
-            </div>
-            <label class="inline">Colunas <input id="m-colunas" type="number" min="1" max="80" value="20" /></label>
-            <button id="m-add">+ Processo</button>
-            <button id="m-copiar">Copiar do gráfico atual</button>
-            <button id="m-limpar">Limpar</button>
-            <button id="m-inferir" class="primario">Descobrir parâmetros</button>
-          </div>
-          <div class="gantt" id="montador"></div>
-          <div id="inferencia"></div>
-        </section>
       </div>
     </main>
     <script type="module" src="/src/main.ts"></script>

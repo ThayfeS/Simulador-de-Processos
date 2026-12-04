@@ -18,12 +18,10 @@ src/
     escalonador.ts         # motor único: fila, quantum, sobrecarga, ociosidade, estouro
     algoritmos.ts          # os 7 algoritmos como políticas do motor
     index.ts               # simular(): validação + tabela final + resumo
-    inferencia.ts          # Gantt desenhado → parâmetros
     casos.ts               # caso base
   ui/gantt.ts              # Gantt em SVG (cores do tema via variáveis CSS)
-  ui/montador.ts           # editor de Gantt
   main.ts                  # interface
-tests/                     # algoritmos.test.ts, inferencia.test.ts
+tests/                     # algoritmos.test.ts
 ```
 
 Todos os algoritmos são o mesmo motor (`escalonar`) com uma política diferente: `quantum` (∞ nos não preemptivos), `escolher` (quem sai da fila) e ganchos opcionais `aoChegar`/`aoExecutar` (usados pelo CFS para o vruntime).
@@ -46,10 +44,6 @@ Entrada em JSON no formato do enunciado (botões Importar/Exportar); `num_pagina
 | % ociosidade | (tempo ocioso + tempo de sobrecarga) / makespan — regra 3 trata sobrecarga como CPU ociosa. |
 | Throughput | nº de processos / makespan (instante do último término). |
 | Gantt | Grade com 1 quadrado por u.t. (entradas inteiras). Por processo: **E** verde = execução; **W** = espera na fila; **S** vermelho = sobrecarga (na linha do processo retirado); **X** cinza = execução **após** o deadline; linha azul = chegada; linha tracejada amarela = deadline. Animação: 1 u.t. a cada N segundos (padrão 1 s), com pausa e barra de tempo. Tema claro/escuro. |
-
-## Montar Gantt → descobrir parâmetros
-
-`src/core/inferencia.ts`. A partir de um Gantt pintado (E/W/S): chegada = primeira célula preenchida, execução = nº de E, sobrecarga = tamanho dos blocos S. Depois simula todos os algoritmos com quantum de 1 até a maior execução e, para Prioridades/EDF/CFS, todas as permutações de prioridade/deadline (até 6 processos), comparando célula a célula. Lista os que reproduzem exatamente o desenho (ou os mais próximos) com botão para aplicar os parâmetros.
 
 ## Algoritmos
 

@@ -2,9 +2,7 @@ import './style.css';
 import { ALGORITMOS, simular, type Resultado, type Resumo } from './core';
 import { CASO_BASE_ENUNCIADO } from './core/casos';
 import { fmt } from './core/escalonador';
-import { formatarQuanta, inferir, type Candidato } from './core/inferencia';
-import { gerarGanttSvg, legendaHtml, matriz, renderGantt } from './ui/gantt';
-import { Montador } from './ui/montador';
+import { gerarGanttSvg, legendaHtml, renderGantt } from './ui/gantt';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const n2 = (v: number) => v.toFixed(2);
@@ -16,8 +14,6 @@ let ultimo: Resultado | null = null;
 let tAtual = Infinity; // Infinity = gráfico completo
 let timer: number | undefined;
 let iVel = 2;
-let candidatos: Candidato[] = [];
-const montador = new Montador();
 
 // ---------------- eventos ----------------
 const on = (id: string, ev: string, f: (e: Event) => void) => $(id).addEventListener(ev, f);
@@ -108,26 +104,6 @@ on('baixar-svg', 'click', () => {
   baixar(`gantt-${alg().id}.svg`, gerarGanttSvg($('gantt'), ultimo, ate, true), 'image/svg+xml');
 });
 window.addEventListener('resize', () => ultimo && mostrar(ultimo));
-
-// montador
-on('m-limpar', 'click', () => ($('inferencia').innerHTML = ''));
-on('m-copiar', 'click', () => {
-  if (!ultimo) return;
-  const { ids, celulas } = matriz(ultimo);
-  const fim = ultimo.resumo.makespan;
-  montador.carregar({ ids, cel: ids.map((id) => celulas.get(id)!.slice(0, fim).map((c) => (c === 'X' ? 'E' : c))) });
-});
-on('m-inferir', 'click', descobrir);
-on('inferencia', 'click', (e) => {
-  const i = alvo(e, '[data-aplicar]')?.dataset.aplicar;
-  if (!i) return;
-  const c = candidatos[+i];
-  entrada = clone(c.entrada);
-  $<HTMLSelectElement>('alg').value = c.algoritmo.id;
-  carregarEntrada();
-  rodar();
-  scrollTo({ top: 0, behavior: 'smooth' });
-});
 
 // ---------------- inicialização ----------------
 $('alg').innerHTML = ALGORITMOS.map((a) => `<option value="${a.id}">${a.nome}</option>`).join('');
@@ -226,39 +202,6 @@ function comparar(rolar: boolean) {
     if (rolar) el.scrollIntoView({ behavior: 'smooth' });
   } catch (e) {
     erro((e as Error).message);
-  }
-}
-
-function descobrir() {
-  const el = $('inferencia');
-  try {
-    const r = inferir(montador.grade());
-    candidatos = r.candidatos;
-    const maxQ = Math.max(...r.processos.map((p) => p.execucao));
-    const linhas = r.candidatos.map((c, i) => {
-      const { usaPrioridade, usaDeadline, usaQuantum, preemptivo, nome } = c.algoritmo;
-      const ps = c.entrada.processos;
-      const extra = [
-        usaPrioridade && `prioridades: ${ps.map((p) => `${p.id}=${p.prioridade}`).join(', ')}`,
-        usaDeadline &&
-          (new Set(ps.map((p) => p.deadline)).size === 1
-            ? 'deadlines: todos iguais'
-            : `ordem de deadline: ${[...ps].sort((a, b) => a.deadline - b.deadline).map((p) => p.id).join(' < ')}`),
-        c.outrasAtribuicoes && `+${c.outrasAtribuicoes} outra(s) atribuição(ões) possível(is)`,
-      ].filter(Boolean);
-      return `<tr><td><b>${nome}</b></td><td>${usaQuantum ? formatarQuanta(c.quanta, maxQ) : '—'}</td><td>${preemptivo ? r.sobrecarga : '—'}</td>
-        <td class="esq">${extra.join('<br>') || '—'}</td>${r.exato ? '' : `<td>${c.diferencas}</td>`}<td><button data-aplicar="${i}">Aplicar</button></td></tr>`;
-    });
-    el.innerHTML = `${r.avisos.map((a) => `<p class="dica">⚠ ${a}</p>`).join('')}
-      <div class="inf-grid">
-        <div><h2>Processos deduzidos</h2>
-          ${tabela(['id', 'chegada', 'execução'], r.processos.map((p) => `<tr><td><b>${p.id}</b></td><td>${p.chegada}</td><td>${p.execucao}</td></tr>`))}
-          <p class="desc">Sobrecarga deduzida: <b>${r.sobrecarga}</b> u.t.</p></div>
-        <div><h2>${r.exato ? `Algoritmos que geram este Gantt (${linhas.length})` : 'Nenhum algoritmo gera exatamente este Gantt — mais próximos'}</h2>
-          <div class="rolagem">${tabela(['Algoritmo', 'Quantum', 'Sobrecarga', 'Parâmetros', ...(r.exato ? [] : ['Células diferentes']), ''], linhas)}</div></div>
-      </div>`;
-  } catch (e) {
-    el.innerHTML = `<p class="erro">${(e as Error).message}</p>`;
   }
 }
 
