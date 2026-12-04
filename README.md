@@ -43,7 +43,7 @@ Entrada em JSON no formato do enunciado (botões Importar/Exportar); `num_pagina
 | CPU ociosa | Se ninguém está pronto, o tempo avança até a próxima chegada. |
 | % ociosidade | (tempo ocioso + tempo de sobrecarga) / makespan — regra 3 trata sobrecarga como CPU ociosa. |
 | Throughput | nº de processos / makespan (instante do último término). |
-| Gantt | Grade com 1 quadrado por u.t. (entradas inteiras). Por processo: **E** verde = execução; **W** = espera na fila; **S** vermelho = sobrecarga (na linha do processo retirado); **X** cinza = execução **após** o deadline; linha azul = chegada; linha tracejada amarela = deadline. Animação: 1 u.t. a cada N segundos (padrão 1 s), com pausa e barra de tempo. Tema claro/escuro. |
+| Gantt | Grade com 1 quadrado por u.t. (entradas inteiras). Por processo: **E** verde = execução; **W** = espera na fila; **S** vermelho = sobrecarga (na linha do processo retirado); **E** cinza = execução **após** o deadline; linha azul = chegada; linha tracejada amarela = deadline. Animação: 1 u.t. a cada N segundos (padrão 1 s), com pausa e barra de tempo. Tema claro/escuro. |
 
 ## Algoritmos
 
