@@ -32,9 +32,9 @@ Entrada em JSON no formato do enunciado (botões Importar/Exportar); `num_pagina
 
 ## Decisões gerais
 
-**Atributos por algoritmo:** `deadline` só é usado/exibido no EDF (nos demais vale ∞: sem estouro, sem linha de deadline). `prioridade` só é usada/exibida em Prioridades e no CFS-Sim (peso do vruntime); nos demais vale 1.
+**Atributos por algoritmo:** `deadline` (absoluto) e `prioridade` (1 = maior) são exibidos na entrada e na tabela final em todos os algoritmos, assim como a linha de deadline e a verificação de estouro (`termino > deadline`) no Gantt. Na lógica de decisão, deadline é usado pelo EDF e prioridade é usada por Prioridades e pelo CFS-Sim (peso do `vruntime`).
 
-**Caso base:** A(0,5), B(2,4), C(4,8), D(5,6), deadlines 13, 9, 20, 22, quantum 2, sobrecarga 1. Os casos do enunciado ficam em `tests/casos.ts`.
+**Caso base (carregado na inicialização):** P1(chegada 0, execução 5, deadline 8, prioridade 2), P2(1, 4, 12, 1), P3(3, 2, 20, 3), com `quantum = 2` e `sobrecarga = 1`.
 
 | Tema | Decisão |
 |---|---|
@@ -45,7 +45,7 @@ Entrada em JSON no formato do enunciado (botões Importar/Exportar); `num_pagina
 | CPU ociosa | Se ninguém está pronto, o tempo avança até a próxima chegada. |
 | % ociosidade | (tempo ocioso + tempo de sobrecarga) / makespan — regra 3 trata sobrecarga como CPU ociosa. |
 | Throughput | nº de processos / makespan (instante do último término). |
-| Gantt | Grade com 1 quadrado por u.t. (entradas inteiras). Por processo: **E** verde = execução; **W** = espera na fila; **S** vermelho = sobrecarga (na linha do processo retirado); **E** cinza = execução **após** o deadline; linha azul = chegada; linha tracejada amarela = deadline. Animação: 1 u.t. a cada N segundos (padrão 1 s), com pausa e barra de tempo. Tema claro/escuro. |
+| Gantt | Grade com 1 quadrado por u.t. (entradas inteiras). Por processo: **E** verde = execução; **W** = espera na fila; **S** vermelho = sobrecarga (na linha do processo retirado); **X** cinza = execução **após** o deadline; linha azul = chegada; linha tracejada amarela = deadline. Animação: 1 u.t. a cada N segundos (padrão 1 s), com pausa e barra de tempo. Tema claro/escuro. |
 
 ## Montar Gantt → descobrir parâmetros
 
